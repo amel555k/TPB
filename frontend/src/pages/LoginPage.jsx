@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { apiRequest } from '../api.js'
 
 const boardColumns = [
   { status: 'Za uraditi', icon: 'todo', tasks: ['Istraživanje', 'Tok prijave'] },
@@ -37,19 +38,38 @@ function BoardPreview() {
   )
 }
 
-export default function LoginPage() {
-  const [showError, setShowError] = useState(false)
-  const [showConnectionStatus, setShowConnectionStatus] = useState(false)
+export default function LoginPage({ isCheckingSession, onSignIn }) {
+  const [errorMessage, setErrorMessage] = useState('')
+  const [isSubmitting, setIsSubmitting] = useState(false)
+  const isBusy = isCheckingSession || isSubmitting
 
-  function handleSubmit(event) {
+  async function handleSubmit(event) {
     event.preventDefault()
-    setShowError(false)
-    setShowConnectionStatus(true)
-  }
+    if (isBusy) return
+    const formData = new FormData(event.currentTarget)
+    const email = formData.get('email').trim()
+    const password = formData.get('password')
 
-  function showErrorExample() {
-    setShowConnectionStatus(false)
-    setShowError(true)
+    setErrorMessage('')
+    setIsSubmitting(true)
+
+    try {
+      const user = await apiRequest('/auth/login', {
+        method: 'POST',
+        body: { email, password },
+      })
+      onSignIn(user)
+    } catch (error) {
+      if (error.status === 401) {
+        setErrorMessage('E-mail ili lozinka nisu ispravni. Pokušajte ponovo.')
+      } else if (error.status === 400 && error.message) {
+        setErrorMessage(error.message)
+      } else {
+        setErrorMessage('Prijava trenutno nije dostupna. Pokušajte ponovo.')
+      }
+    } finally {
+      setIsSubmitting(false)
+    }
   }
 
   return (
@@ -58,7 +78,7 @@ export default function LoginPage() {
       <section className="login-card" aria-labelledby="login-title">
         <h2 id="login-title">Dobro došli</h2>
         <p>Prijavite se za pristup radnom prostoru.</p>
-        <form className="login-form" onSubmit={handleSubmit}>
+        <form className="login-form" onSubmit={handleSubmit} aria-busy={isBusy}>
           <label className="login-field" htmlFor="email">
             <span>E-mail adresa</span>
             <input
@@ -67,6 +87,7 @@ export default function LoginPage() {
               type="email"
               autoComplete="username"
               placeholder="tajra@primjer.ba"
+              readOnly={isBusy}
               required
             />
           </label>
@@ -78,26 +99,15 @@ export default function LoginPage() {
               type="password"
               autoComplete="current-password"
               placeholder="••••••••••"
+              readOnly={isBusy}
               required
             />
           </label>
-          {showError && (
-            <p className="login-error" role="alert">
-              E-mail ili lozinka nisu ispravni. Pokušajte ponovo.
-            </p>
-          )}
-          <button className="login-submit" type="submit">
-            {showError ? 'Pokušaj ponovo' : 'Prijavi se'}
+          {errorMessage && <p className="login-error" role="alert">{errorMessage}</p>}
+          <button className="login-submit" type="submit" disabled={isBusy}>
+            {isBusy ? 'Provjera prijave…' : errorMessage ? 'Pokušaj ponovo' : 'Prijavi se'}
             <span className="icon icon--arrow" aria-hidden="true" />
           </button>
-          {!showError && (
-            <button className="login-example" type="button" onClick={showErrorExample}>
-              Prikaži primjer pogrešne prijave
-            </button>
-          )}
-          {showConnectionStatus && (
-            <p className="login-status" role="status">Prijava će biti dostupna nakon povezivanja s API-jem.</p>
-          )}
         </form>
       </section>
     </main>
