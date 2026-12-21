@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { apiRequest } from './api.js'
 import LoginPage from './pages/LoginPage.jsx'
+import ProjectsPage from './pages/ProjectsPage.jsx'
 import './App.css'
 
 function App() {
@@ -10,6 +11,7 @@ function App() {
   const [user, setUser] = useState(undefined)
   const [isSigningOut, setIsSigningOut] = useState(false)
   const [signOutError, setSignOutError] = useState('')
+  const clearSession = useCallback(() => setUser(null), [])
 
   useEffect(() => {
     const controller = new AbortController()
@@ -39,10 +41,10 @@ function App() {
 
     try {
       await apiRequest('/auth/logout', { method: 'POST' })
-      setUser(null)
+      clearSession()
     } catch (error) {
       if (error.status === 401) {
-        setUser(null)
+        clearSession()
       } else {
         setSignOutError('Odjava trenutno nije dostupna. Pokušajte ponovo.')
       }
@@ -66,26 +68,16 @@ function App() {
           </button>
           {user && (
             <button className="theme-button" type="button" onClick={signOut} disabled={isSigningOut}>
-              {isSigningOut ? 'Odjava…' : 'Odjavi se'}
+              {isSigningOut ? 'Odjava…' : 'Odjava'}
             </button>
           )}
         </div>
       </header>
       {user ? (
-        <main className="session-layout">
-          <section className="login-card" aria-labelledby="workspace-title">
-            <h1 id="workspace-title">Radni prostor</h1>
-            <p>Prijavljeni ste kao {user.name} ({user.email}).</p>
-            {signOutError && <p className="login-error" role="alert">{signOutError}</p>}
-          </section>
-        </main>
+        <ProjectsPage user={user} signOutError={signOutError} onSessionExpired={clearSession} />
       ) : (
         <LoginPage isCheckingSession={user === undefined} onSignIn={setUser} />
       )}
-      <footer className="app-footer">
-        <strong>T.P.B. / RADNI PROSTOR</strong>
-        <span>PROTOTIP <span className="footer-separator">·</span> {theme.toUpperCase()}</span>
-      </footer>
     </div>
   )
 }

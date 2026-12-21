@@ -1,0 +1,100 @@
+import { useEffect, useState } from 'react'
+import { apiRequest } from '../api.js'
+import './ProjectsPage.css'
+
+export default function ProjectsPage({ user, signOutError, onSessionExpired }) {
+  const [projects, setProjects] = useState(null)
+  const [hasError, setHasError] = useState(false)
+  const [attempt, setAttempt] = useState(0)
+
+  useEffect(() => {
+    const controller = new AbortController()
+
+    apiRequest('/projects', { signal: controller.signal })
+      .then((items) => {
+        if (!controller.signal.aborted) setProjects(items)
+      })
+      .catch((error) => {
+        if (controller.signal.aborted) return
+        if (error.status === 401) {
+          onSessionExpired()
+        } else {
+          setHasError(true)
+        }
+      })
+
+    return () => controller.abort()
+  }, [attempt, onSessionExpired])
+
+  function retry() {
+    setHasError(false)
+    setAttempt((previous) => previous + 1)
+  }
+
+  return (
+    <div className="projects-layout">
+      <aside className="projects-sidebar">
+        <nav aria-label="Radni prostor">
+          <p>Radni prostor</p>
+          <a href="#projekti" aria-current="page">
+            <span className="icon projects-grid-icon" aria-hidden="true" />
+            Projekti
+            <span className="icon projects-chevron-icon" aria-hidden="true" />
+          </a>
+        </nav>
+        <div className="projects-account">
+          <strong>{user.name}</strong>
+          <p>{user.email}</p>
+        </div>
+      </aside>
+      <main className="projects-content" id="projekti">
+        {signOutError && <p className="login-error projects-signout-error" role="alert">{signOutError}</p>}
+        <header className="projects-hero">
+          <h1>Projekti</h1>
+          <p>Organizujte posao, rokove i odgovornosti tima.</p>
+        </header>
+        <section className="projects-section" aria-labelledby="projects-title">
+          <div className="projects-section-heading">
+            <h2 id="projects-title">Svi projekti</h2>
+            {projects && <span className="projects-count" aria-label={`Broj projekata: ${projects.length}`}>{projects.length}</span>}
+          </div>
+          {hasError && (
+            <div className="projects-card projects-state">
+              <p role="alert">Projekti se trenutno ne mogu učitati.</p>
+              <button className="theme-button" type="button" onClick={retry}>Pokušaj ponovo</button>
+            </div>
+          )}
+          {!projects && !hasError && (
+            <div className="projects-card projects-state" role="status">
+              <p>Učitavanje projekata…</p>
+              <div className="projects-skeleton" aria-hidden="true">
+                <span />
+                <span />
+                <span />
+              </div>
+            </div>
+          )}
+          {projects?.length === 0 && (
+            <div className="projects-card projects-state">
+              <span className="projects-empty-icon" aria-hidden="true">
+                <span className="icon projects-grid-icon" />
+              </span>
+              <h3>Još nema projekata</h3>
+            </div>
+          )}
+          {projects?.length > 0 && (
+            <ul className="projects-grid">
+              {projects.map((project) => (
+                <li className="projects-card" key={project.id}>
+                  <span className="icon icon--diamond" aria-hidden="true" />
+                  <h3>{project.name}</h3>
+                  {project.description && <p>{project.description}</p>}
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      </main>
+    </div>
+  )
+}
