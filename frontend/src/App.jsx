@@ -1,121 +1,84 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
+import { useCallback, useEffect, useState } from 'react'
+import { apiRequest } from './api.js'
+import LoginPage from './pages/LoginPage.jsx'
+import ProjectsPage from './pages/ProjectsPage.jsx'
 import './App.css'
 
 function App() {
-  const [count, setCount] = useState(0)
+  const [theme, setTheme] = useState(() => (
+    localStorage.getItem('tpb-theme') === 'dark' ? 'dark' : 'light'
+  ))
+  const [user, setUser] = useState(undefined)
+  const [isSigningOut, setIsSigningOut] = useState(false)
+  const [signOutError, setSignOutError] = useState('')
+  const clearSession = useCallback(() => setUser(null), [])
+
+  useEffect(() => {
+    const controller = new AbortController()
+
+    apiRequest('/auth/me', { signal: controller.signal })
+      .then((sessionUser) => {
+        if (!controller.signal.aborted) setUser(sessionUser)
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setUser(null)
+      })
+
+    return () => controller.abort()
+  }, [])
+
+  const nextTheme = theme === 'light' ? 'dark' : 'light'
+  const themeLabel = nextTheme === 'dark' ? 'Tamna tema' : 'Svijetla tema'
+
+  function toggleTheme() {
+    localStorage.setItem('tpb-theme', nextTheme)
+    setTheme(nextTheme)
+  }
+
+  async function signOut() {
+    setIsSigningOut(true)
+    setSignOutError('')
+
+    try {
+      await apiRequest('/auth/logout', { method: 'POST' })
+      clearSession()
+    } catch (error) {
+      if (error.status === 401) {
+        clearSession()
+      } else {
+        setSignOutError('Odjava trenutno nije dostupna. Pokušajte ponovo.')
+      }
+    } finally {
+      setIsSigningOut(false)
+    }
+  }
 
   return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
+    <div className="app-shell" data-theme={theme}>
+      <header className="app-header">
+        <div className="brand">
+          <span className="brand-mark">T.P.B.</span>
+          <span className="brand-desktop">Task &amp; Project Board</span>
+          <span className="brand-mobile">Radni prostor</span>
         </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.jsx</code> and save to test <code>HMR</code>
-          </p>
+        <div className="header-actions">
+          <button className="theme-button" type="button" onClick={toggleTheme} aria-label={themeLabel}>
+            <span className={`icon icon--${nextTheme === 'dark' ? 'moon' : 'sun'}`} aria-hidden="true" />
+            <span className="theme-label">{themeLabel}</span>
+          </button>
+          {user && (
+            <button className="theme-button" type="button" onClick={signOut} disabled={isSigningOut}>
+              {isSigningOut ? 'Odjava…' : 'Odjava'}
+            </button>
+          )}
         </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
-
-      <div className="ticks"></div>
-
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
-
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
+      </header>
+      {user ? (
+        <ProjectsPage user={user} signOutError={signOutError} onSessionExpired={clearSession} />
+      ) : (
+        <LoginPage isCheckingSession={user === undefined} onSignIn={setUser} />
+      )}
+    </div>
   )
 }
 
