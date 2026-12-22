@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { apiRequest } from '../api.js'
 import NewProjectForm from './NewProjectForm.jsx'
+import ProjectBoard from './ProjectBoard.jsx'
 import './ProjectsPage.css'
 
 export default function ProjectsPage({ user, signOutError, onSessionExpired }) {
@@ -9,6 +10,7 @@ export default function ProjectsPage({ user, signOutError, onSessionExpired }) {
   const [attempt, setAttempt] = useState(0)
   const [isCreating, setIsCreating] = useState(false)
   const [notice, setNotice] = useState('')
+  const [activeProject, setActiveProject] = useState(null)
 
   useEffect(() => {
     const controller = new AbortController()
@@ -50,7 +52,8 @@ export default function ProjectsPage({ user, signOutError, onSessionExpired }) {
       <aside className="projects-sidebar">
         <nav aria-label="Radni prostor">
           <p>Radni prostor</p>
-          <a href="#projekti" aria-current="page">
+          <a href="#projekti" aria-current={!activeProject && !isCreating ? 'page' : undefined}
+            onClick={() => setActiveProject(null)}>
             <span className="icon projects-grid-icon" aria-hidden="true" />
             Projekti
             <span className="icon projects-chevron-icon" aria-hidden="true" />
@@ -63,7 +66,14 @@ export default function ProjectsPage({ user, signOutError, onSessionExpired }) {
       </aside>
       <main className="projects-content" id="projekti">
         {signOutError && <p className="login-error projects-signout-error" role="alert">{signOutError}</p>}
-        {isCreating ? (
+        {activeProject ? (
+          <ProjectBoard
+            key={activeProject.id}
+            project={activeProject}
+            onBack={() => setActiveProject(null)}
+            onSessionExpired={onSessionExpired}
+          />
+        ) : isCreating ? (
           <NewProjectForm
             onCancel={() => setIsCreating(false)}
             onCreated={addProject}
@@ -114,6 +124,10 @@ export default function ProjectsPage({ user, signOutError, onSessionExpired }) {
                       <span className="icon icon--diamond" aria-hidden="true" />
                       <h3>{project.name}</h3>
                       {project.description && <p>{project.description}</p>}
+                      <button className="project-open" type="button" onClick={() => setActiveProject(project)}
+                        aria-label={`Otvori tablu: ${project.name}`}>
+                        Otvori tablu ↗
+                      </button>
                     </li>
                   ))}
                 </ul>
