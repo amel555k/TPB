@@ -1,6 +1,10 @@
 import { useEffect, useState } from 'react'
 import { apiRequest } from '../api.js'
+import { membersUrl, projectsUrl, projectUrl, taskUrl } from '../workspaceRoutes.js'
 import TaskWorkspace from './TaskWorkspace.jsx'
+import ProjectForm from './ProjectForm.jsx'
+import DeleteProject from './DeleteProject.jsx'
+import ProjectMembers from './ProjectMembers.jsx'
 import { taskWithStatus } from './taskStatus.js'
 import './ProjectBoard.css'
 
@@ -12,17 +16,21 @@ const statuses = [
 
 const shortDate = new Intl.DateTimeFormat('bs-BA', { day: 'numeric', month: 'short', timeZone: 'UTC' })
 
-export default function ProjectBoard({ project, onBack, onSessionExpired, onNotify }) {
+export default function ProjectBoard({
+  project, taskRoute, showMembers, onSessionExpired, onNotify, onProjectUpdated, onProjectDeleted,
+}) {
   const [data, setData] = useState(null)
   const [error, setError] = useState('')
   const [attempt, setAttempt] = useState(0)
   const [visibleStatus, setVisibleStatus] = useState('TODO')
-  const [taskScreen, setTaskScreen] = useState(null)
+  const [projectAction, setProjectAction] = useState(null)
   const [moveError, setMoveError] = useState('')
   const [draggedTask, setDraggedTask] = useState(null)
   const [dropTarget, setDropTarget] = useState(null)
   const [isMoving, setIsMoving] = useState(false)
   const [canDrag, setCanDrag] = useState(() => window.matchMedia('(min-width: 821px)').matches)
+  const boardUrl = projectUrl(project.id)
+  const activeTask = data?.tasks.find(({ id }) => String(id) === taskRoute)
 
   useEffect(() => {
     const desktop = window.matchMedia('(min-width: 821px)')
@@ -46,7 +54,7 @@ export default function ProjectBoard({ project, onBack, onSessionExpired, onNoti
       apiRequest('/users', options),
     ]).then(([tasks, users]) => {
       if (!controller.signal.aborted) {
-        setData({ tasks, names: new Map(users.map(({ id, name }) => [id, name])) })
+        setData({ tasks, users, names: new Map(users.map(({ id, name }) => [id, name])) })
       }
     }).catch((requestError) => {
       if (controller.signal.aborted) return
@@ -77,9 +85,14 @@ export default function ProjectBoard({ project, onBack, onSessionExpired, onNoti
     setVisibleStatus(task.status)
   }
 
+  function retryLoading() {
+    setError('')
+    setAttempt((previous) => previous + 1)
+  }
+
   function removeFromBoard(id) {
     setData((previous) => ({ ...previous, tasks: previous.tasks.filter((task) => task.id !== id) }))
-    setTaskScreen(null)
+    window.location.replace(boardUrl)
     onNotify('Zadatak je obrisan.')
   }
 
@@ -126,15 +139,44 @@ export default function ProjectBoard({ project, onBack, onSessionExpired, onNoti
     }
   }
 
-  if (taskScreen) {
-    return <TaskWorkspace projectId={project.id} initialTask={taskScreen.task} names={data.names}
-      statuses={statuses} onBack={() => setTaskScreen(null)} onSaved={updateBoard}
-      onDeleted={removeFromBoard} onSessionExpired={onSessionExpired} onNotify={onNotify} />
+  if (showMembers) {
+    return <ProjectMembers project={project} members={data?.users} onRetry={retryLoading}
+      hasError={Boolean(error)} />
+  }
+
+  if (projectAction === 'edit') {
+    return <ProjectForm project={project} onCancel={() => setProjectAction(null)}
+      onSessionExpired={onSessionExpired} onSaved={(saved) => {
+        onProjectUpdated(saved)
+        setProjectAction(null)
+      }} />
+  }
+
+  if (taskRoute && data) {
+    if (!activeTask && taskRoute !== 'novi') {
+      return (
+        <section className="projects-card projects-state">
+          <h1>Zadatak nije pronađen</h1>
+          <a className="project-open" href={boardUrl}>‹ Tabla projekta</a>
+        </section>
+      )
+    }
+    return <TaskWorkspace key={taskRoute} projectId={project.id} initialTask={activeTask} names={data.names}
+      statuses={statuses} onBack={() => {
+        if (activeTask) setVisibleStatus(activeTask.status)
+        window.location.hash = boardUrl
+      }}
+      onSaved={(saved) => {
+        updateBoard(saved)
+        if (taskRoute === 'novi') window.location.replace(taskUrl(project.id, saved.id))
+      }} onDeleted={removeFromBoard} onSessionExpired={onSessionExpired} onNotify={onNotify} />
   }
 
   return (
     <section className="project-board" aria-labelledby="board-title">
-      <button className="theme-button board-back" type="button" onClick={onBack}>‹ Projekti</button>
+      {projectAction === 'delete' && <DeleteProject project={project} onCancel={() => setProjectAction(null)}
+        onSessionExpired={onSessionExpired} onDeleted={onProjectDeleted} />}
+      <a className="theme-button board-back board-route-link" href={projectsUrl}>‹ Projekti</a>
       <header className="projects-hero board-hero">
         <div className="login-intro-label">
           <span className="icon icon--diamond" aria-hidden="true" />
@@ -145,19 +187,21 @@ export default function ProjectBoard({ project, onBack, onSessionExpired, onNoti
       </header>
       <div className="board-tools">
         <h2 className="board-heading">Zadaci po statusu</h2>
-        {data && <button className="login-submit" type="button" disabled={isMoving} onClick={() => {
-          setMoveError('')
-          setTaskScreen({})
-        }}>+ Novi zadatak</button>}
+        <div className="new-project-actions">
+          <a className="theme-button board-back board-route-link" href={membersUrl(project.id)}>Članovi projekta</a>
+          <button className="theme-button board-back" type="button" disabled={isMoving}
+            onClick={() => setProjectAction('edit')}>Uredi</button>
+          <button className="theme-button task-danger" type="button" disabled={isMoving}
+            onClick={() => setProjectAction('delete')}>Obriši</button>
+          {data && !isMoving && <a className="login-submit board-route-link"
+            href={taskUrl(project.id, 'novi')} onClick={() => setMoveError('')}>+ Novi zadatak</a>}
+        </div>
       </div>
       {moveError && <p className="login-error projects-notice" role="alert">{moveError}</p>}
       {error && (
         <div className="projects-card projects-state">
           <p role="alert">{error}</p>
-          <button className="theme-button" type="button" onClick={() => {
-            setError('')
-            setAttempt((previous) => previous + 1)
-          }}>Pokušaj ponovo</button>
+          <button className="theme-button" type="button" onClick={retryLoading}>Pokušaj ponovo</button>
         </div>
       )}
       {!data && !error && <p className="projects-card" role="status">Učitavanje zadataka…</p>}
@@ -196,10 +240,10 @@ export default function ProjectBoard({ project, onBack, onSessionExpired, onNoti
                     <li className="projects-card board-task" key={task.id}
                       draggable={canDrag && !isMoving} data-dragging={draggedTask?.id === task.id}
                       onDragStart={(event) => startDrag(event, task)} onDragEnd={endDrag}>
-                      <h4><button className="board-task-link" type="button" disabled={isMoving} onClick={() => {
-                        setMoveError('')
-                        setTaskScreen({ task })
-                      }}>{task.title}</button></h4>
+                      <h4>{isMoving ? task.title : (
+                        <a className="board-task-link" href={taskUrl(project.id, task.id)} draggable={false}
+                          onClick={() => setMoveError('')}>{task.title}</a>
+                      )}</h4>
                       <div className="board-task-meta">
                         <time dateTime={task.dueDate}>◷ {shortDate.format(new Date(task.dueDate))}</time>
                         <span>{data.names.get(task.assigneeId) ?? 'Nepoznat član'}</span>

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { apiRequest } from '../api.js'
 
-export default function NewProjectForm({ onCancel, onCreated, onSessionExpired }) {
+export default function ProjectForm({ project, onCancel, onSaved, onSessionExpired }) {
   const [error, setError] = useState('')
   const [isSaving, setIsSaving] = useState(false)
 
@@ -20,13 +20,15 @@ export default function NewProjectForm({ onCancel, onCreated, onSessionExpired }
     setError('')
     setIsSaving(true)
     try {
-      const project = await apiRequest('/projects', { method: 'POST', body: { name, description } })
-      onCreated(project)
+      const saved = await apiRequest(project ? `/projects/${project.id}` : '/projects', {
+        method: project ? 'PUT' : 'POST', body: { name, description },
+      })
+      onSaved(saved)
     } catch (requestError) {
       if (requestError.status === 401) {
         onSessionExpired()
       } else {
-        setError(requestError.status === 400 && requestError.message
+        setError([400, 404].includes(requestError.status) && requestError.message
           ? requestError.message
           : 'Projekat nije spremljen. Pokušajte ponovo.')
       }
@@ -38,16 +40,16 @@ export default function NewProjectForm({ onCancel, onCreated, onSessionExpired }
   return (
     <section className="new-project" aria-labelledby="new-project-title">
       <button className="theme-button" type="button" disabled={isSaving} onClick={onCancel}>‹ Nazad</button>
-      <h1 id="new-project-title">Novi projekat</h1>
+      <h1 id="new-project-title">{project ? 'Izmjena projekta' : 'Novi projekat'}</h1>
       <p>Unesite naziv i opcionalni opis projekta.</p>
       <form className="projects-card new-project-form" onSubmit={saveProject} aria-busy={isSaving}>
         <label className="login-field">
           <span>Naziv *</span>
-          <input name="name" required maxLength={200} readOnly={isSaving} autoFocus />
+          <input name="name" required maxLength={200} defaultValue={project?.name} readOnly={isSaving} autoFocus />
         </label>
         <label className="login-field">
           <span>Opis</span>
-          <textarea name="description" rows={1} readOnly={isSaving} />
+          <textarea name="description" rows={1} defaultValue={project?.description} readOnly={isSaving} />
         </label>
         {error && <p className="login-error" role="alert">{error}</p>}
         <div className="new-project-actions">

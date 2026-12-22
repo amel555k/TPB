@@ -1,4 +1,5 @@
 .project-open {
+  display: inline-block;
   margin-top: 8px;
   padding: 2px 0;
   border: 0;
@@ -6,6 +7,12 @@
   background: transparent;
   font-size: 13px;
   font-weight: 650;
+  text-decoration: none;
+}
+
+.board-route-link,
+.board-task-link {
+  text-decoration: none;
 }
 
 .project-open:hover {
@@ -226,18 +233,13 @@
   font-weight: 400;
 }
 
-.task-workspace .task-danger,
-.task-delete-warning {
+.theme-button.task-danger {
   border-color: var(--error-bg);
   color: var(--error);
   background-color: var(--error-bg);
 }
 
-.task-delete-warning {
-  padding: 12px;
-  border: 1px solid var(--error);
-  border-radius: 12px;
-}
+
 
 
 .board-task[draggable='true'] {
@@ -294,6 +296,31 @@
   place-items: center;
   border: 1px dashed var(--border);
   border-radius: 12px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.project-members-list {
+  display: grid;
+  gap: 8px;
+  padding: 0;
+  list-style: none;
+}
+
+.project-members-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 12px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background-color: var(--surface-muted);
+  overflow-wrap: anywhere;
+}
+
+.project-members-list span {
   color: var(--muted);
   font-size: 13px;
 }

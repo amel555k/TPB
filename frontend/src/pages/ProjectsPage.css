@@ -97,20 +97,15 @@
 }
 
 .projects-section-heading {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 8px;
   margin-bottom: 10px;
 }
 
-.projects-section-heading h2,
+.projects-section-heading,
 .projects-card h3 {
   font-size: 19px;
   line-height: 25px;
 }
 
-.projects-count,
 .projects-empty-icon {
   display: inline-grid;
   min-width: 32px;
@@ -297,4 +292,37 @@
   box-shadow: 0 6px 22px rgb(20 12 35 / 18%);
   font-size: 13px;
   font-weight: 650;
+}
+
+.confirmation-dialog {
+  width: min(440px, calc(100% - 36px));
+  max-height: calc(100% - 36px);
+  padding: 22px;
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  color: var(--text);
+  background: var(--surface);
+  box-shadow: 0 12px 42px rgb(20 12 35 / 24%);
+  overflow-wrap: anywhere;
+}
+
+.confirmation-dialog::backdrop {
+  background: rgb(20 12 35 / 34%);
+  backdrop-filter: blur(5px);
+}
+
+.confirmation-dialog h2 {
+  margin-bottom: 14px;
+  font-size: 22px;
+}
+
+.confirmation-dialog p {
+  margin-top: 8px;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.confirmation-dialog .new-project-actions {
+  justify-content: flex-end;
+  margin-top: 18px;
 }
