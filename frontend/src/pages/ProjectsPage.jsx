@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { apiRequest } from '../api.js'
+import { projectsUrl, projectUrl, useWorkspaceRoute } from '../workspaceRoutes.js'
 import ProjectForm from './ProjectForm.jsx'
 import ProjectBoard from './ProjectBoard.jsx'
 import './ProjectsPage.css'
@@ -10,7 +11,14 @@ export default function ProjectsPage({ user, signOutError, onSessionExpired }) {
   const [attempt, setAttempt] = useState(0)
   const [isCreating, setIsCreating] = useState(false)
   const [notice, setNotice] = useState(null)
-  const [activeProject, setActiveProject] = useState(null)
+  const { projectId, taskRoute } = useWorkspaceRoute()
+  const activeProject = projects?.find(({ id }) => String(id) === projectId)
+
+  useEffect(() => {
+    const closeCreateForm = () => setIsCreating(false)
+    window.addEventListener('hashchange', closeCreateForm)
+    return () => window.removeEventListener('hashchange', closeCreateForm)
+  }, [])
 
   useEffect(() => {
     if (!notice) return
@@ -59,13 +67,12 @@ export default function ProjectsPage({ user, signOutError, onSessionExpired }) {
 
   function updateProject(project) {
     setProjects((items) => items.map((item) => item.id === project.id ? project : item))
-    setActiveProject((current) => current?.id === project.id ? project : current)
     notify('Projekat je izmijenjen.')
   }
 
   function removeProject(id) {
     setProjects((items) => items.filter((item) => item.id !== id))
-    setActiveProject((current) => current?.id === id ? null : current)
+    window.location.replace(projectsUrl)
     notify('Projekat je obrisan.')
   }
 
@@ -74,8 +81,8 @@ export default function ProjectsPage({ user, signOutError, onSessionExpired }) {
       <aside className="projects-sidebar">
         <nav aria-label="Radni prostor">
           <p>Radni prostor</p>
-          <a href="#projekti" aria-current={!activeProject && !isCreating ? 'page' : undefined}
-            onClick={() => setActiveProject(null)}>
+          <a href={projectsUrl} aria-current={!projectId && !isCreating ? 'page' : undefined}
+            onClick={() => setIsCreating(false)}>
             <span className="icon projects-grid-icon" aria-hidden="true" />
             Projekti
             <span className="icon projects-chevron-icon" aria-hidden="true" />
@@ -92,12 +99,17 @@ export default function ProjectsPage({ user, signOutError, onSessionExpired }) {
           <ProjectBoard
             key={activeProject.id}
             project={activeProject}
-            onBack={() => setActiveProject(null)}
+            taskRoute={taskRoute}
             onSessionExpired={onSessionExpired}
             onNotify={notify}
             onProjectUpdated={updateProject}
             onProjectDeleted={removeProject}
           />
+        ) : projectId && projects ? (
+          <section className="projects-card projects-state">
+            <h1>Projekat nije pronađen</h1>
+            <a className="project-open" href={projectsUrl}>‹ Svi projekti</a>
+          </section>
         ) : isCreating ? (
           <ProjectForm
             onCancel={() => setIsCreating(false)}
@@ -145,10 +157,10 @@ export default function ProjectsPage({ user, signOutError, onSessionExpired }) {
                       <span className="icon icon--diamond" aria-hidden="true" />
                       <h3>{project.name}</h3>
                       {project.description && <p>{project.description}</p>}
-                      <button className="project-open" type="button" onClick={() => setActiveProject(project)}
+                      <a className="project-open" href={projectUrl(project.id)}
                         aria-label={`Otvori tablu: ${project.name}`}>
                         Otvori tablu ↗
-                      </button>
+                      </a>
                     </li>
                   ))}
                 </ul>
