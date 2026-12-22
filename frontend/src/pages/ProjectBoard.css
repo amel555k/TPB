@@ -163,3 +163,137 @@
     display: none;
   }
 }
+
+.board-tools {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 18px 0 16px;
+}
+
+.board-tools .board-heading {
+  margin: 0;
+}
+
+.board-task-link {
+  display: block;
+  padding: 0;
+  border: 0;
+  color: inherit;
+  background: none;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.board-task-link:hover {
+  color: var(--focus);
+  text-decoration: underline;
+}
+
+.task-workspace {
+  overflow-wrap: anywhere;
+}
+
+.task-workspace select {
+  width: 100%;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  outline: none;
+  color: var(--text);
+  background-color: var(--surface);
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 20px;
+}
+
+.task-description {
+  white-space: pre-wrap;
+}
+
+.task-facts {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+}
+
+.task-facts dd {
+  margin: 0;
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 400;
+}
+
+.task-workspace .task-danger,
+.task-delete-warning {
+  border-color: var(--error-bg);
+  color: var(--error);
+  background-color: var(--error-bg);
+}
+
+.task-delete-warning {
+  padding: 12px;
+  border: 1px solid var(--error);
+  border-radius: 12px;
+}
+
+
+.board-task[draggable='true'] {
+  cursor: grab;
+}
+
+.board-task[data-dragging='true'] {
+  opacity: 0.55;
+}
+
+.board-column[data-drop-target='true'] {
+  outline: 2px dashed var(--focus);
+  outline-offset: -3px;
+}
+
+.board-tasks {
+  --task-slot-height: 92px;
+  --task-slot-gap: 8px;
+  grid-auto-rows: var(--task-slot-height);
+  gap: var(--task-slot-gap);
+  height: calc(5 * var(--task-slot-height) + 4 * var(--task-slot-gap));
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+.board-task {
+  min-width: 0;
+  overflow: hidden;
+}
+
+.board-task-link {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.board-task-meta {
+  flex-wrap: nowrap;
+}
+
+.board-task-meta time {
+  white-space: nowrap;
+}
+
+.board-task-meta > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.board-empty-slot {
+  display: grid;
+  place-items: center;
+  border: 1px dashed var(--border);
+  border-radius: 12px;
+  color: var(--muted);
+  font-size: 13px;
+}

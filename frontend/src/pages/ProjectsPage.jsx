@@ -9,8 +9,18 @@ export default function ProjectsPage({ user, signOutError, onSessionExpired }) {
   const [hasError, setHasError] = useState(false)
   const [attempt, setAttempt] = useState(0)
   const [isCreating, setIsCreating] = useState(false)
-  const [notice, setNotice] = useState('')
+  const [notice, setNotice] = useState(null)
   const [activeProject, setActiveProject] = useState(null)
+
+  useEffect(() => {
+    if (!notice) return
+    const timeout = window.setTimeout(() => setNotice(null), 4000)
+    return () => window.clearTimeout(timeout)
+  }, [notice])
+
+  function notify(message) {
+    setNotice({ message })
+  }
 
   useEffect(() => {
     const controller = new AbortController()
@@ -37,14 +47,14 @@ export default function ProjectsPage({ user, signOutError, onSessionExpired }) {
   }
 
   function openCreateForm() {
-    setNotice('')
+    setNotice(null)
     setIsCreating(true)
   }
 
   function addProject(project) {
     setProjects((items) => [...items, project])
     setIsCreating(false)
-    setNotice('Projekat je spremljen.')
+    notify('Projekat je spremljen.')
   }
 
   return (
@@ -72,6 +82,7 @@ export default function ProjectsPage({ user, signOutError, onSessionExpired }) {
             project={activeProject}
             onBack={() => setActiveProject(null)}
             onSessionExpired={onSessionExpired}
+            onNotify={notify}
           />
         ) : isCreating ? (
           <NewProjectForm
@@ -87,7 +98,6 @@ export default function ProjectsPage({ user, signOutError, onSessionExpired }) {
               <button className="login-submit" type="button" disabled={!projects} onClick={openCreateForm}>+ Novi projekat</button>
             </header>
             <section className="projects-section" aria-labelledby="projects-title">
-              {notice && <p className="projects-card projects-notice" role="status">{notice}</p>}
               <div className="projects-section-heading">
                 <h2 id="projects-title">Svi projekti</h2>
                 {projects && <span className="projects-count" aria-label={`Broj projekata: ${projects.length}`}>{projects.length}</span>}
@@ -136,6 +146,9 @@ export default function ProjectsPage({ user, signOutError, onSessionExpired }) {
           </>
         )}
       </main>
+      <div className="workspace-toast-region" role="status">
+        {notice && <div className="workspace-toast">{notice.message}</div>}
+      </div>
     </div>
   )
 }
