@@ -3,6 +3,7 @@ import { useSyncExternalStore } from 'react'
 export const projectsUrl = '#/projekti'
 export const projectUrl = (projectId) => `${projectsUrl}/${projectId}`
 export const taskUrl = (projectId, taskId) => `${projectUrl(projectId)}/zadaci/${taskId}`
+export const membersUrl = (projectId) => `${projectUrl(projectId)}/clanovi`
 
 function subscribe(onChange) {
   window.addEventListener('hashchange', onChange)
@@ -15,6 +16,6 @@ function getHash() {
 
 export function useWorkspaceRoute() {
   const hash = useSyncExternalStore(subscribe, getHash)
-  const match = /^#\/projekti\/([1-9]\d*)(?:\/zadaci\/([1-9]\d*|novi))?\/?$/.exec(hash)
-  return { projectId: match?.[1], taskRoute: match?.[2] }
+  const match = /^#\/projekti\/([1-9]\d*)(?:\/(clanovi)|\/zadaci\/([1-9]\d*|novi))?\/?$/.exec(hash)
+  return { projectId: match?.[1], showMembers: Boolean(match?.[2]), taskRoute: match?.[3] }
 }

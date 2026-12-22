@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
 import { apiRequest } from '../api.js'
-import { projectsUrl, projectUrl, taskUrl } from '../workspaceRoutes.js'
+import { membersUrl, projectsUrl, projectUrl, taskUrl } from '../workspaceRoutes.js'
 import TaskWorkspace from './TaskWorkspace.jsx'
 import ProjectForm from './ProjectForm.jsx'
 import DeleteProject from './DeleteProject.jsx'
+import ProjectMembers from './ProjectMembers.jsx'
 import { taskWithStatus } from './taskStatus.js'
 import './ProjectBoard.css'
 
@@ -16,7 +17,7 @@ const statuses = [
 const shortDate = new Intl.DateTimeFormat('bs-BA', { day: 'numeric', month: 'short', timeZone: 'UTC' })
 
 export default function ProjectBoard({
-  project, taskRoute, onSessionExpired, onNotify, onProjectUpdated, onProjectDeleted,
+  project, taskRoute, showMembers, onSessionExpired, onNotify, onProjectUpdated, onProjectDeleted,
 }) {
   const [data, setData] = useState(null)
   const [error, setError] = useState('')
@@ -53,7 +54,7 @@ export default function ProjectBoard({
       apiRequest('/users', options),
     ]).then(([tasks, users]) => {
       if (!controller.signal.aborted) {
-        setData({ tasks, names: new Map(users.map(({ id, name }) => [id, name])) })
+        setData({ tasks, users, names: new Map(users.map(({ id, name }) => [id, name])) })
       }
     }).catch((requestError) => {
       if (controller.signal.aborted) return
@@ -82,6 +83,11 @@ export default function ProjectBoard({
       return { ...previous, tasks }
     })
     setVisibleStatus(task.status)
+  }
+
+  function retryLoading() {
+    setError('')
+    setAttempt((previous) => previous + 1)
   }
 
   function removeFromBoard(id) {
@@ -133,6 +139,11 @@ export default function ProjectBoard({
     }
   }
 
+  if (showMembers) {
+    return <ProjectMembers project={project} members={data?.users} onRetry={retryLoading}
+      hasError={Boolean(error)} />
+  }
+
   if (projectAction === 'edit') {
     return <ProjectForm project={project} onCancel={() => setProjectAction(null)}
       onSessionExpired={onSessionExpired} onSaved={(saved) => {
@@ -177,6 +188,7 @@ export default function ProjectBoard({
       <div className="board-tools">
         <h2 className="board-heading">Zadaci po statusu</h2>
         <div className="new-project-actions">
+          <a className="theme-button board-back board-route-link" href={membersUrl(project.id)}>Članovi projekta</a>
           <button className="theme-button board-back" type="button" disabled={isMoving}
             onClick={() => setProjectAction('edit')}>Uredi</button>
           <button className="theme-button task-danger" type="button" disabled={isMoving}
@@ -189,10 +201,7 @@ export default function ProjectBoard({
       {error && (
         <div className="projects-card projects-state">
           <p role="alert">{error}</p>
-          <button className="theme-button" type="button" onClick={() => {
-            setError('')
-            setAttempt((previous) => previous + 1)
-          }}>Pokušaj ponovo</button>
+          <button className="theme-button" type="button" onClick={retryLoading}>Pokušaj ponovo</button>
         </div>
       )}
       {!data && !error && <p className="projects-card" role="status">Učitavanje zadataka…</p>}

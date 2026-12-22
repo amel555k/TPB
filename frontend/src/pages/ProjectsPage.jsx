@@ -11,7 +11,7 @@ export default function ProjectsPage({ user, signOutError, onSessionExpired }) {
   const [attempt, setAttempt] = useState(0)
   const [isCreating, setIsCreating] = useState(false)
   const [notice, setNotice] = useState(null)
-  const { projectId, taskRoute } = useWorkspaceRoute()
+  const { projectId, taskRoute, showMembers } = useWorkspaceRoute()
   const activeProject = projects?.find(({ id }) => String(id) === projectId)
 
   useEffect(() => {
@@ -100,6 +100,7 @@ export default function ProjectsPage({ user, signOutError, onSessionExpired }) {
             key={activeProject.id}
             project={activeProject}
             taskRoute={taskRoute}
+            showMembers={showMembers}
             onSessionExpired={onSessionExpired}
             onNotify={notify}
             onProjectUpdated={updateProject}

@@ -299,3 +299,28 @@
   color: var(--muted);
   font-size: 13px;
 }
+
+.project-members-list {
+  display: grid;
+  gap: 8px;
+  padding: 0;
+  list-style: none;
+}
+
+.project-members-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 12px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background-color: var(--surface-muted);
+  overflow-wrap: anywhere;
+}
+
+.project-members-list span {
+  color: var(--muted);
+  font-size: 13px;
+}
