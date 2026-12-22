@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { apiRequest } from '../api.js'
-import NewProjectForm from './NewProjectForm.jsx'
+import ProjectForm from './ProjectForm.jsx'
 import ProjectBoard from './ProjectBoard.jsx'
 import './ProjectsPage.css'
 
@@ -57,6 +57,18 @@ export default function ProjectsPage({ user, signOutError, onSessionExpired }) {
     notify('Projekat je spremljen.')
   }
 
+  function updateProject(project) {
+    setProjects((items) => items.map((item) => item.id === project.id ? project : item))
+    setActiveProject((current) => current?.id === project.id ? project : current)
+    notify('Projekat je izmijenjen.')
+  }
+
+  function removeProject(id) {
+    setProjects((items) => items.filter((item) => item.id !== id))
+    setActiveProject((current) => current?.id === id ? null : current)
+    notify('Projekat je obrisan.')
+  }
+
   return (
     <div className="projects-layout">
       <aside className="projects-sidebar">
@@ -83,11 +95,13 @@ export default function ProjectsPage({ user, signOutError, onSessionExpired }) {
             onBack={() => setActiveProject(null)}
             onSessionExpired={onSessionExpired}
             onNotify={notify}
+            onProjectUpdated={updateProject}
+            onProjectDeleted={removeProject}
           />
         ) : isCreating ? (
-          <NewProjectForm
+          <ProjectForm
             onCancel={() => setIsCreating(false)}
-            onCreated={addProject}
+            onSaved={addProject}
             onSessionExpired={onSessionExpired}
           />
         ) : (
@@ -98,10 +112,7 @@ export default function ProjectsPage({ user, signOutError, onSessionExpired }) {
               <button className="login-submit" type="button" disabled={!projects} onClick={openCreateForm}>+ Novi projekat</button>
             </header>
             <section className="projects-section" aria-labelledby="projects-title">
-              <div className="projects-section-heading">
-                <h2 id="projects-title">Svi projekti</h2>
-                {projects && <span className="projects-count" aria-label={`Broj projekata: ${projects.length}`}>{projects.length}</span>}
-              </div>
+              <h2 id="projects-title" className="projects-section-heading">Svi projekti</h2>
               {hasError && (
                 <div className="projects-card projects-state">
                   <p role="alert">Projekti se trenutno ne mogu učitati.</p>

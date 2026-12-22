@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { apiRequest } from '../api.js'
+import ConfirmationDialog from './ConfirmationDialog.jsx'
 import { taskWithStatus } from './taskStatus.js'
 
 const fullDate = new Intl.DateTimeFormat('bs-BA', {
@@ -74,32 +75,17 @@ export default function TaskWorkspace({
   const currentStatus = statuses.find(({ value }) => value === task?.status)
   const errorMessage = error && <p className="login-error" role="alert">{error}</p>
 
-  if (view === 'delete') {
-    return (
-      <section className="new-project task-workspace" aria-labelledby="task-title">
-        <h1 id="task-title">Obrisati zadatak?</h1>
-        <div className="projects-card new-project-form" aria-busy={isBusy}>
-          <div className="task-delete-warning">
-            <strong>{task.title}</strong>
-            <p>Zadatak će biti trajno uklonjen s table.</p>
-          </div>
-          {errorMessage}
-          <div className="new-project-actions">
-            <button className="theme-button" disabled={isBusy} type="button" onClick={() => open('details')}>Odustani</button>
-            <button className="theme-button task-danger" disabled={isBusy} type="button"
-              onClick={() => mutate('DELETE', undefined, () => onDeleted(task.id), 'Brisanje nije uspjelo. Pokušajte ponovo.')}>
-              {isBusy ? 'Brisanje…' : 'Obriši zadatak'}
-            </button>
-          </div>
-        </div>
-      </section>
-    )
-  }
-
-  if (view === 'details') {
+  if (view === 'details' || view === 'delete') {
     return (
       <section className="new-project task-workspace" aria-labelledby="task-title">
         <button className="theme-button" disabled={isBusy} type="button" onClick={onBack}>‹ Tabla</button>
+        {view === 'delete' && (
+          <ConfirmationDialog title="Obrisati zadatak?" item={task.title}
+            message="Zadatak će biti trajno uklonjen s table."
+            confirmLabel="Obriši zadatak" pendingLabel="Brisanje…" isPending={isBusy}
+            error={error} onCancel={() => open('details')}
+            onConfirm={() => mutate('DELETE', undefined, () => onDeleted(task.id), 'Brisanje nije uspjelo. Pokušajte ponovo.')} />
+        )}
         <h1 id="task-title">{task.title}</h1>
         <div className="projects-card new-project-form" aria-busy={isBusy}>
           <div>
@@ -120,7 +106,7 @@ export default function TaskWorkspace({
             <span>Promijeni status</span>
             <select value={task.status} disabled={isBusy} onChange={changeStatus}>{statusOptions}</select>
           </label>
-          {errorMessage}
+          {view === 'details' && errorMessage}
           <div className="new-project-actions">
             <button className="theme-button" disabled={isBusy} type="button" onClick={() => open('edit')}>Uredi zadatak</button>
             <button className="theme-button task-danger" disabled={isBusy} type="button" onClick={() => open('delete')}>Obriši</button>

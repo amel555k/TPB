@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import { apiRequest } from '../api.js'
 import TaskWorkspace from './TaskWorkspace.jsx'
+import ProjectForm from './ProjectForm.jsx'
+import DeleteProject from './DeleteProject.jsx'
 import { taskWithStatus } from './taskStatus.js'
 import './ProjectBoard.css'
 
@@ -12,12 +14,15 @@ const statuses = [
 
 const shortDate = new Intl.DateTimeFormat('bs-BA', { day: 'numeric', month: 'short', timeZone: 'UTC' })
 
-export default function ProjectBoard({ project, onBack, onSessionExpired, onNotify }) {
+export default function ProjectBoard({
+  project, onBack, onSessionExpired, onNotify, onProjectUpdated, onProjectDeleted,
+}) {
   const [data, setData] = useState(null)
   const [error, setError] = useState('')
   const [attempt, setAttempt] = useState(0)
   const [visibleStatus, setVisibleStatus] = useState('TODO')
   const [taskScreen, setTaskScreen] = useState(null)
+  const [projectAction, setProjectAction] = useState(null)
   const [moveError, setMoveError] = useState('')
   const [draggedTask, setDraggedTask] = useState(null)
   const [dropTarget, setDropTarget] = useState(null)
@@ -126,6 +131,14 @@ export default function ProjectBoard({ project, onBack, onSessionExpired, onNoti
     }
   }
 
+  if (projectAction === 'edit') {
+    return <ProjectForm project={project} onCancel={() => setProjectAction(null)}
+      onSessionExpired={onSessionExpired} onSaved={(saved) => {
+        onProjectUpdated(saved)
+        setProjectAction(null)
+      }} />
+  }
+
   if (taskScreen) {
     return <TaskWorkspace projectId={project.id} initialTask={taskScreen.task} names={data.names}
       statuses={statuses} onBack={() => setTaskScreen(null)} onSaved={updateBoard}
@@ -134,6 +147,8 @@ export default function ProjectBoard({ project, onBack, onSessionExpired, onNoti
 
   return (
     <section className="project-board" aria-labelledby="board-title">
+      {projectAction === 'delete' && <DeleteProject project={project} onCancel={() => setProjectAction(null)}
+        onSessionExpired={onSessionExpired} onDeleted={onProjectDeleted} />}
       <button className="theme-button board-back" type="button" onClick={onBack}>‹ Projekti</button>
       <header className="projects-hero board-hero">
         <div className="login-intro-label">
@@ -145,10 +160,16 @@ export default function ProjectBoard({ project, onBack, onSessionExpired, onNoti
       </header>
       <div className="board-tools">
         <h2 className="board-heading">Zadaci po statusu</h2>
-        {data && <button className="login-submit" type="button" disabled={isMoving} onClick={() => {
-          setMoveError('')
-          setTaskScreen({})
-        }}>+ Novi zadatak</button>}
+        <div className="new-project-actions">
+          <button className="theme-button board-back" type="button" disabled={isMoving}
+            onClick={() => setProjectAction('edit')}>Uredi</button>
+          <button className="theme-button task-danger" type="button" disabled={isMoving}
+            onClick={() => setProjectAction('delete')}>Obriši</button>
+          {data && <button className="login-submit" type="button" disabled={isMoving} onClick={() => {
+            setMoveError('')
+            setTaskScreen({})
+          }}>+ Novi zadatak</button>}
+        </div>
       </div>
       {moveError && <p className="login-error projects-notice" role="alert">{moveError}</p>}
       {error && (

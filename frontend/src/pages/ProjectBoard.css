@@ -226,18 +226,13 @@
   font-weight: 400;
 }
 
-.task-workspace .task-danger,
-.task-delete-warning {
+.theme-button.task-danger {
   border-color: var(--error-bg);
   color: var(--error);
   background-color: var(--error-bg);
 }
 
-.task-delete-warning {
-  padding: 12px;
-  border: 1px solid var(--error);
-  border-radius: 12px;
-}
+
 
 
 .board-task[draggable='true'] {
