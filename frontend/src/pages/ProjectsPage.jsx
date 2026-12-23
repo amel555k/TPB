@@ -106,9 +106,16 @@ export default function ProjectsPage({ user, signOutError, onSessionExpired }) {
             onProjectUpdated={updateProject}
             onProjectDeleted={removeProject}
           />
-        ) : projectId && projects ? (
+        ) : projectId ? (
           <section className="projects-card projects-state">
-            <h1>Projekat nije pronađen</h1>
+            <h1>{projects ? 'Projekat nije pronađen' : 'Projekat'}</h1>
+            {hasError && (
+              <>
+                <p role="alert">Projekat se trenutno ne može učitati.</p>
+                <button className="theme-button" type="button" onClick={retry}>Pokušaj ponovo</button>
+              </>
+            )}
+            {!projects && !hasError && <p role="status">Učitavanje projekta…</p>}
             <a className="project-open" href={projectsUrl}>‹ Svi projekti</a>
           </section>
         ) : isCreating ? (

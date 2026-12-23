@@ -56,11 +56,19 @@
 }
 
 .brand {
+  color: inherit;
+  text-decoration: none;
   display: flex;
   align-items: center;
   gap: 8px;
   font-size: 13px;
   font-weight: 650;
+}
+
+.brand:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+  border-radius: 8px;
 }
 
 .brand-mark {
@@ -79,7 +87,56 @@
 
 .header-actions {
   display: flex;
+  align-items: center;
   gap: 8px;
+}
+
+.theme-switch {
+  --switch-stop: 29px;
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(2, var(--switch-stop));
+  place-items: center;
+  flex: none;
+  min-height: 42px;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  color: var(--muted);
+  background-color: var(--surface-muted);
+}
+
+.theme-switch::before {
+  content: '';
+  position: absolute;
+  inset-inline-start: 4px;
+  top: 50%;
+  width: var(--switch-stop);
+  height: var(--switch-stop);
+  border-radius: 50%;
+  background-color: var(--accent);
+  transform: translateY(-50%);
+  transition: transform 220ms ease;
+}
+
+.theme-switch[aria-checked='true']::before {
+  transform: translate(var(--switch-stop), -50%);
+}
+
+.theme-switch .icon {
+  position: relative;
+  --icon-size: 14px;
+}
+
+.theme-switch[aria-checked='false'] .icon--sun,
+.theme-switch[aria-checked='true'] .icon--moon {
+  color: var(--accent-text);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .theme-switch::before {
+    transition: none;
+  }
 }
 
 .theme-button,
@@ -336,7 +393,6 @@
   }
 
   .brand-desktop,
-  .theme-label,
   .board-preview {
     display: none;
   }
