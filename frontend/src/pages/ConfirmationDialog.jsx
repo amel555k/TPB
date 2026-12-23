@@ -4,12 +4,14 @@ export default function ConfirmationDialog({
   title, item, message, confirmLabel, pendingLabel, isPending, error, onCancel, onConfirm,
 }) {
   const ref = useRef(null)
+  const cancelButton = useRef(null)
   const titleId = useId()
   const messageId = useId()
 
   useEffect(() => {
     const dialog = ref.current
     dialog.showModal()
+    cancelButton.current.focus()
     return () => dialog.close()
   }, [])
 
@@ -24,7 +26,7 @@ export default function ConfirmationDialog({
       <p id={messageId}>{message}</p>
       {error && <p className="login-error" role="alert">{error}</p>}
       <div className="new-project-actions">
-        <button className="theme-button" type="button" disabled={isPending} onClick={onCancel} autoFocus>Odustani</button>
+        <button ref={cancelButton} className="theme-button" type="button" disabled={isPending} onClick={onCancel}>Odustani</button>
         <button className="theme-button task-danger" type="button" disabled={isPending} onClick={onConfirm}>
           {isPending ? pendingLabel : confirmLabel}
         </button>
