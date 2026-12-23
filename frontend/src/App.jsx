@@ -28,7 +28,6 @@ function App() {
   }, [])
 
   const nextTheme = theme === 'light' ? 'dark' : 'light'
-  const themeLabel = nextTheme === 'dark' ? 'Tamna tema' : 'Svijetla tema'
 
   function toggleTheme() {
     localStorage.setItem('tpb-theme', nextTheme)
@@ -56,15 +55,16 @@ function App() {
   return (
     <div className="app-shell" data-theme={theme}>
       <header className="app-header">
-        <div className="brand">
+        <a className="brand" href="/" aria-label="TPB početna">
           <span className="brand-mark">T.P.B.</span>
           <span className="brand-desktop">Task &amp; Project Board</span>
           <span className="brand-mobile">Radni prostor</span>
-        </div>
+        </a>
         <div className="header-actions">
-          <button className="theme-button" type="button" onClick={toggleTheme} aria-label={themeLabel}>
-            <span className={`icon icon--${nextTheme === 'dark' ? 'moon' : 'sun'}`} aria-hidden="true" />
-            <span className="theme-label">{themeLabel}</span>
+          <button className="theme-switch" type="button" role="switch" aria-label="Tamna tema"
+            aria-checked={theme === 'dark'} onClick={toggleTheme}>
+            <span className="icon icon--sun" aria-hidden="true" />
+            <span className="icon icon--moon" aria-hidden="true" />
           </button>
           {user && (
             <button className="theme-button" type="button" onClick={signOut} disabled={isSigningOut}>

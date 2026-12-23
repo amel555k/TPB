@@ -8,6 +8,8 @@ import ProjectMembers from './ProjectMembers.jsx'
 import { taskWithStatus } from './taskStatus.js'
 import './ProjectBoard.css'
 
+const mobileLayout = '(max-width: 820px)'
+
 const statuses = [
   { value: 'TODO', label: 'Za uraditi', icon: 'todo' },
   { value: 'IN_PROGRESS', label: 'U toku', icon: 'in-progress' },
@@ -28,21 +30,21 @@ export default function ProjectBoard({
   const [draggedTask, setDraggedTask] = useState(null)
   const [dropTarget, setDropTarget] = useState(null)
   const [isMoving, setIsMoving] = useState(false)
-  const [canDrag, setCanDrag] = useState(() => window.matchMedia('(min-width: 821px)').matches)
+  const [canDrag, setCanDrag] = useState(() => !window.matchMedia(mobileLayout).matches)
   const boardUrl = projectUrl(project.id)
   const activeTask = data?.tasks.find(({ id }) => String(id) === taskRoute)
 
   useEffect(() => {
-    const desktop = window.matchMedia('(min-width: 821px)')
+    const mobile = window.matchMedia(mobileLayout)
     function updateDragAvailability(event) {
-      setCanDrag(event.matches)
-      if (!event.matches) {
+      setCanDrag(!event.matches)
+      if (event.matches) {
         setDraggedTask(null)
         setDropTarget(null)
       }
     }
-    desktop.addEventListener('change', updateDragAvailability)
-    return () => desktop.removeEventListener('change', updateDragAvailability)
+    mobile.addEventListener('change', updateDragAvailability)
+    return () => mobile.removeEventListener('change', updateDragAvailability)
   }, [])
 
   useEffect(() => {
@@ -152,7 +154,21 @@ export default function ProjectBoard({
       }} />
   }
 
-  if (taskRoute && data) {
+  if (taskRoute) {
+    if (!data) {
+      return (
+        <section className="projects-card projects-state">
+          <h1>{taskRoute === 'novi' ? 'Novi zadatak' : 'Detalji zadatka'}</h1>
+          {error ? (
+            <>
+              <p role="alert">{error}</p>
+              <button className="theme-button" type="button" onClick={retryLoading}>Pokušaj ponovo</button>
+            </>
+          ) : <p role="status">Učitavanje podataka za zadatak…</p>}
+          <a className="project-open" href={boardUrl}>‹ Tabla projekta</a>
+        </section>
+      )
+    }
     if (!activeTask && taskRoute !== 'novi') {
       return (
         <section className="projects-card projects-state">
