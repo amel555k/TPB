@@ -131,6 +131,7 @@ export default function ProjectBoard({
       const updated = await apiRequest(`/projects/${project.id}/tasks/${task.id}`, {
         method: 'PUT', body: taskWithStatus(task, status),
       })
+      // Kartica prelazi u novu kolonu tek nakon što backend potvrdi spremanje.
       updateBoard(updated)
       onNotify('Status zadatka je promijenjen.')
     } catch (requestError) {
