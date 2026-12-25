@@ -10,6 +10,7 @@ export default function ConfirmationDialog({
 
   useEffect(() => {
     const dialog = ref.current
+    // Modalni dijalog blokira pozadinu, a fokus ide na odustajanje.
     dialog.showModal()
     cancelButton.current.focus()
     return () => dialog.close()
