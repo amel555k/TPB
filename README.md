@@ -36,6 +36,28 @@ Frontend koristi React i Vite. Amel prenosi Tajrin Figma dizajn u React i povezu
 
 Tajrini desktop i mobilni prikazi, komponente i resursi nalaze se u [`docs/design/`](docs/design/).
 
+## Snimci ekrana aplikacije
+
+### Prijava i pregled projekata
+
+![Ekran za prijavu](docs/screenshots/login.png)
+
+![Pregled projekata](docs/screenshots/home.png)
+
+### Tabla i uređivanje projekta
+
+![Tabla zadataka](docs/screenshots/tasks.png)
+
+![Uređivanje projekta](docs/screenshots/edit-project.png)
+
+![Članovi projekta](docs/screenshots/project-member.png)
+
+### Detalji i uređivanje zadatka
+
+![Detalji zadatka](docs/screenshots/task-details.png)
+
+![Uređivanje zadatka](docs/screenshots/edit-task.png)
+
 ## Lokalno pokretanje
 
 Potrebni su Node.js 24 ili noviji, npm i pokrenut PostgreSQL. Komande pokreni iz korijena repozitorija.

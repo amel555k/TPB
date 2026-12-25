@@ -13,6 +13,7 @@ function App() {
   const [signOutError, setSignOutError] = useState('')
   const clearSession = useCallback(() => setUser(null), [])
 
+  // Pri osvježavanju stranice backend provjerava postoji li još aktivna sesija.
   useEffect(() => {
     const controller = new AbortController()
 
